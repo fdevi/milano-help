@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, KeyboardEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfiles } from "@/lib/publicProfiles";
 import { sendPushNotification } from "@/lib/pushNotification";
 import { useAuth } from "@/contexts/AuthContext";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -50,11 +51,7 @@ const CommentiAnnuncio = ({ annuncioId, annuncioAutoreId, annuncioTitolo }: Prop
     queryKey: ["commenti_profiles", userIds.join(",")],
     queryFn: async () => {
       if (userIds.length === 0) return [];
-      const { data } = await supabase
-        .from("profiles")
-        .select("user_id, nome, cognome, avatar_url")
-        .in("user_id", userIds);
-      return data || [];
+      return fetchPublicProfiles(userIds);
     },
     enabled: userIds.length > 0,
   });

@@ -10,6 +10,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { useFermatePreferite } from '@/hooks/useFermatePreferite';
 import { useToast } from '@/hooks/use-toast';
 
+// The ATM timetable tables are no longer in the database, so the generated types don't know them.
+const atmDb = supabase as any;
+type FermataAtm = { stop_id: string; stop_name: string | null; stop_lat: number | null; stop_lon: number | null };
+type OrarioAtm = { stop_id: string; arrival_time: string | null; departure_time: string | null; stop_sequence: number | null };
+
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN || "pk.eyJ1IjoiYmx1ZXgiLCJhIjoiY21tZGpxM2d4MDNsYjJxczc1enhiODRwZiJ9.Trj9Jg8cpsKLKNZun7Z23Q";
 
 const MapNative = globalThis.Map;
@@ -283,7 +288,7 @@ const Fermate: React.FC = () => {
   const caricaFermateVicine = async (lat: number, lng: number, raggioM: number = 2000) => {
     setLoadingFermate(true);
     const delta = raggioM / 111320;
-    const { data, error } = await supabase
+    const { data, error } = await atmDb
       .from('fermate_atm')
       .select('stop_id, stop_name, stop_lat, stop_lon')
       .gte('stop_lat', lat - delta)
@@ -297,7 +302,7 @@ const Fermate: React.FC = () => {
       setFermate([]);
       setLineePerFermata({});
     } else if (data) {
-      const conDistanza = data
+      const conDistanza = (data as FermataAtm[])
         .filter((f) => f.stop_lat != null && f.stop_lon != null && f.stop_name != null)
         .map((f) => ({
           ...f,
@@ -490,23 +495,23 @@ const Fermate: React.FC = () => {
 
   /** Carica percorso completo di una corsa (vista 3) */
   const caricaPercorsoCorsa = async (tripId: string): Promise<Percorso | null> => {
-    const { data: stopTimes, error: errSt } = await supabase
+    const { data: stopTimes, error: errSt } = await atmDb
       .from('stop_times_atm')
       .select('stop_id, stop_sequence, arrival_time, departure_time')
       .eq('trip_id', tripId)
       .order('stop_sequence');
     if (errSt || !stopTimes?.length) return null;
 
-    const { data: trip } = await supabase.from('trips_atm').select('route_id, trip_headsign').eq('trip_id', tripId).single();
+    const { data: trip } = await atmDb.from('trips_atm').select('route_id, trip_headsign').eq('trip_id', tripId).single();
     if (!trip?.route_id) return null;
 
-    const { data: route } = await supabase.from('routes_atm').select('route_short_name, route_type').eq('route_id', trip.route_id).single();
-    const stopIds = stopTimes.map((st) => st.stop_id);
-    const { data: stops } = await supabase.from('fermate_atm').select('stop_id, stop_name, stop_lat, stop_lon').in('stop_id', stopIds);
-    const stopMap = new MapNative(stops?.map((s) => [s.stop_id, s]) ?? []);
+    const { data: route } = await atmDb.from('routes_atm').select('route_short_name, route_type').eq('route_id', trip.route_id).single();
+    const stopIds = (stopTimes as OrarioAtm[]).map((st) => st.stop_id);
+    const { data: stops } = await atmDb.from('fermate_atm').select('stop_id, stop_name, stop_lat, stop_lon').in('stop_id', stopIds);
+    const stopMap = new MapNative(((stops ?? []) as FermataAtm[]).map((s) => [s.stop_id, s] as const));
 
     const fermate: { nome: string; lat: number; lng: number; arrivo?: string; partenza?: string }[] = [];
-    for (const st of stopTimes) {
+    for (const st of stopTimes as OrarioAtm[]) {
       const s = stopMap.get(st.stop_id);
       if (!s?.stop_lat || !s.stop_lon) continue;
       fermate.push({

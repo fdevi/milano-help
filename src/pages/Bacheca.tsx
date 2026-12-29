@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfile, fetchPublicProfiles } from "@/lib/publicProfiles";
 import { useAuth } from "@/contexts/AuthContext";
 import AppSidebar from "@/components/AppSidebar";
 import TopNavbar from "@/components/TopNavbar";
@@ -89,7 +90,7 @@ const Bacheca = () => {
     // Fetch profiles and groups in parallel
     const [profilesRes, gruppiRes] = await Promise.all([
       userIds.size > 0
-        ? supabase.from("profiles").select("user_id, nome, cognome, avatar_url, quartiere").in("user_id", Array.from(userIds))
+        ? fetchPublicProfiles(Array.from(userIds)).then((data) => ({ data }))
         : Promise.resolve({ data: [] }),
       gruppoIds.size > 0
         ? supabase.from("gruppi").select("id, nome").in("id", Array.from(gruppoIds))
@@ -221,7 +222,7 @@ const Bacheca = () => {
               a.categoria_id
                 ? supabase.from("categorie_annunci").select("label, nome").eq("id", a.categoria_id).single()
                 : Promise.resolve({ data: null }),
-              supabase.from("profiles").select("user_id, nome, cognome, avatar_url, quartiere").eq("user_id", a.user_id).single(),
+              fetchPublicProfile(a.user_id).then((data) => ({ data })),
             ]);
             let type: FeedItemType = "annuncio";
             const cat = (a.categoria_attivita || "").toLowerCase();
@@ -258,12 +259,7 @@ const Bacheca = () => {
             if (isImported || isAdminPublished) {
               authorProfile = ADMIN_PROFILE;
             } else {
-              const { data: prof } = await supabase
-                .from("profiles")
-                .select("user_id, nome, cognome, avatar_url, quartiere")
-                .eq("user_id", e.organizzatore_id)
-                .single();
-              authorProfile = prof || null;
+              authorProfile = await fetchPublicProfile(e.organizzatore_id);
             }
 
             const newItem: FeedItem = {
@@ -292,7 +288,7 @@ const Bacheca = () => {
             if (!joinDate || new Date(m.created_at) < new Date(joinDate)) return;
 
             const [profRes, gruppoRes] = await Promise.all([
-              supabase.from("profiles").select("user_id, nome, cognome, avatar_url, quartiere").eq("user_id", m.mittente_id).single(),
+              fetchPublicProfile(m.mittente_id).then((data) => ({ data })),
               supabase.from("gruppi").select("id, nome").eq("id", m.gruppo_id).single(),
             ]);
 
@@ -323,12 +319,7 @@ const Bacheca = () => {
             if (g.pubblicato_come_admin === true) {
               authorProfile = ADMIN_PROFILE;
             } else {
-              const { data: prof } = await supabase
-                .from("profiles")
-                .select("user_id, nome, cognome, avatar_url, quartiere")
-                .eq("user_id", g.creatore_id)
-                .single();
-              authorProfile = prof || null;
+              authorProfile = await fetchPublicProfile(g.creatore_id);
             }
 
             const newItem: FeedItem = {

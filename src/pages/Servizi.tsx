@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AuthLayout from "@/components/AuthLayout";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfiles } from "@/lib/publicProfiles";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { it } from "date-fns/locale";
@@ -41,7 +42,7 @@ const Servizi = () => {
       if (!data || data.length === 0) return [];
 
       const opIds = [...new Set(data.map((s) => s.operatore_id))];
-      const { data: profiles } = await supabase.from("profiles").select("user_id, nome, cognome, quartiere").in("user_id", opIds);
+      const profiles = await fetchPublicProfiles(opIds);
       const profMap = new Map((profiles || []).map((p) => [p.user_id, p]));
 
       const catIds = [...new Set(data.map((s) => s.categoria_id).filter(Boolean))] as string[];

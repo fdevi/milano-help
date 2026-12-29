@@ -5,6 +5,7 @@ import { icons, LucideIcon, ChevronLeft, ChevronRight, Eye, Calendar, MapPin, Fl
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchListingContacts, fetchPublicProfile } from "@/lib/publicProfiles";
 import { sendPushNotification } from "@/lib/pushNotification";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
@@ -84,34 +85,25 @@ const AnnuncioPage = () => {
 
   // Fetch author profile
   const { data: autoreRaw } = useQuery({
-    queryKey: ["profilo_autore", annuncio?.user_id],
+    queryKey: ["profilo_autore", annuncio?.id, user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("user_id, nome, cognome, avatar_url, quartiere, created_at, nome_attivita, tipo_account, lat, lon")
-        .eq("user_id", annuncio!.user_id)
-        .single();
-      if (error) throw error;
-      let email: string | null = null;
-      let telefono: string | null = null;
-      if (user) {
-        if ((annuncio as any).mostra_email) {
-          const { data: contactData } = await supabase.from("profiles").select("email").eq("user_id", annuncio!.user_id).single();
-          email = contactData?.email ?? null;
-        }
-        if ((annuncio as any).mostra_telefono) {
-          const { data: contactData } = await supabase.from("profiles").select("telefono").eq("user_id", annuncio!.user_id).single();
-          telefono = contactData?.telefono ?? null;
-        }
-      }
-      return { ...data, email, telefono };
+      const [profilo, [contatti]] = await Promise.all([
+        fetchPublicProfile(annuncio!.user_id),
+        fetchListingContacts([annuncio!.id]),
+      ]);
+      if (!profilo) return null;
+      return {
+        ...profilo,
+        email: annuncio!.mostra_email ? contatti?.email ?? null : null,
+        telefono: annuncio!.mostra_telefono ? contatti?.telefono ?? null : null,
+      };
     },
-    enabled: !!annuncio?.user_id,
+    enabled: !!annuncio?.user_id && !!user,
   });
 
   // Override with admin profile when applicable
   const autore = isAdminCreator
-    ? { user_id: annuncio?.user_id, nome: "Admin", cognome: "MilanoHelp", avatar_url: "/logo/logo-192.png", quartiere: "Milano", nome_attivita: null, tipo_account: null, lat: null, lon: null, created_at: null, email: null, telefono: null }
+    ? { user_id: annuncio?.user_id, nome: "Admin", cognome: "MilanoHelp", avatar_url: "/logo/logo-192.png", quartiere: "Milano", nome_attivita: null, tipo_account: null, created_at: null, email: null, telefono: null }
     : autoreRaw;
 
   // Fetch reviews
@@ -126,7 +118,7 @@ const AnnuncioPage = () => {
       if (error) throw error;
       const enriched = await Promise.all(
         (data || []).map(async (r: any) => {
-          const { data: p } = await supabase.from("profiles").select("nome, cognome, avatar_url").eq("user_id", r.utente_id).single();
+          const p = await fetchPublicProfile(r.utente_id);
           return { ...r, profilo: p };
         })
       );
@@ -356,9 +348,8 @@ const AnnuncioPage = () => {
   const CatIcon: LucideIcon = categoria ? (icons as Record<string, LucideIcon>)[categoria.icona] || icons.Circle : icons.Circle;
   const images = annuncio?.immagini?.filter(Boolean) || [];
 
-  // Lat/lon from annuncio fields, fallback to autore profile
-  const lat = (annuncio as any)?.lat || autore?.lat;
-  const lon = (annuncio as any)?.lon || autore?.lon;
+  const lat = annuncio?.lat;
+  const lon = annuncio?.lon;
   const hasLocation = lat && lon;
 
   const handleContatta = async () => {

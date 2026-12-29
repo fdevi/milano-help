@@ -16,12 +16,12 @@ const AdminModerazione = () => {
       const [annunci, segnalazioni, bloccati] = await Promise.all([
         supabase.from("annunci").select("id", { count: "exact", head: true }).eq("stato", "in_moderazione"),
         supabase.from("segnalazioni").select("id", { count: "exact", head: true }).eq("stato", "aperta"),
-        supabase.from("profiles").select("id", { count: "exact", head: true }).eq("bloccato", true),
+        supabase.rpc("conta_utenti_bloccati"),
       ]);
       setStats({
         inAttesa: annunci.count ?? 0,
         segnalazioniAperte: segnalazioni.count ?? 0,
-        utentiBloccati: bloccati.count ?? 0,
+        utentiBloccati: bloccati.data ?? 0,
       });
     };
 

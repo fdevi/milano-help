@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "@/lib/router-compat";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfiles } from "@/lib/publicProfiles";
 import { sendPushNotification } from "@/lib/pushNotification";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdminMode } from "@/hooks/useAdminMode";
@@ -102,11 +103,7 @@ const Chat = () => {
     queryKey: ["chat_profiles", allOtherUserIds.join(",")],
     queryFn: async () => {
       if (allOtherUserIds.length === 0) return [];
-      const { data } = await supabase
-        .from("profiles")
-        .select("user_id, nome, cognome, quartiere, avatar_url")
-        .in("user_id", allOtherUserIds);
-      return data || [];
+      return fetchPublicProfiles(allOtherUserIds);
     },
     enabled: allOtherUserIds.length > 0,
   });
@@ -229,8 +226,7 @@ const Chat = () => {
     queryKey: ["msg_sender_profiles", msgSenderIds.join(",")],
     queryFn: async () => {
       if (msgSenderIds.length === 0) return [];
-      const { data } = await supabase.from("profiles").select("user_id, nome, cognome, avatar_url").in("user_id", msgSenderIds);
-      return data || [];
+      return fetchPublicProfiles(msgSenderIds);
     },
     enabled: msgSenderIds.length > 0,
   });

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfile, fetchPublicProfiles } from "@/lib/publicProfiles";
 import { useAuth } from "@/contexts/AuthContext";
 
 interface ChatPreview {
@@ -75,11 +76,7 @@ const DropdownChat = () => {
 
           const msg = msgs?.[0];
           if (count && count > 0 && msg) {
-            const { data: profilo } = await supabase
-              .from("profiles")
-              .select("nome, cognome")
-              .eq("user_id", msg.mittente_id)
-              .single();
+            const profilo = await fetchPublicProfile(msg.mittente_id);
             const mittNome = profilo ? `${profilo.nome || ""} ${profilo.cognome || ""}`.trim() || "Utente" : "Utente";
             totalUnread += count;
             allPreviews.push({
@@ -114,9 +111,7 @@ const DropdownChat = () => {
           c.acquirente_id === user.id ? c.venditore_id : c.acquirente_id
         ).filter(Boolean) as string[];
 
-        const { data: profiles } = otherUserIds.length > 0
-          ? await supabase.from("profiles").select("user_id, nome, cognome").in("user_id", otherUserIds)
-          : { data: [] };
+        const profiles = await fetchPublicProfiles(otherUserIds);
         const mapProfiles = new Map((profiles || []).map(p => [p.user_id, p]));
 
         await Promise.all(convPrivate.map(async (conv) => {

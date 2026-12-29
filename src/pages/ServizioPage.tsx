@@ -1,6 +1,7 @@
 import { useParams, useNavigate, Link } from "@/lib/router-compat";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfile } from "@/lib/publicProfiles";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import AuthLayout from "@/components/AuthLayout";
@@ -28,7 +29,7 @@ const ServizioPage = () => {
       const { data, error } = await supabase.from("servizi").select("*").eq("id", id!).single();
       if (error) throw error;
 
-      const { data: profile } = await supabase.from("profiles").select("nome, cognome, email, quartiere").eq("user_id", data.operatore_id).single();
+      const profile = await fetchPublicProfile(data.operatore_id);
 
       const { data: cat } = data.categoria_id
         ? await supabase.from("categorie").select("nome").eq("id", data.categoria_id).single()

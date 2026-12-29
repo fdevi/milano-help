@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchModerationProfiles } from "@/lib/publicProfiles";
 import { sendPushNotification } from "@/lib/pushNotification";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -54,10 +55,7 @@ const AdminEventi = () => {
       const userIds = [...new Set((data || []).map((e: any) => e.organizzatore_id))] as string[];
       if (userIds.length === 0) return data || [];
 
-      const { data: profili } = await supabase
-        .from("profiles")
-        .select("user_id, nome, cognome, email")
-        .in("user_id", userIds);
+      const profili = await fetchModerationProfiles(userIds);
 
       const profiliMap = new Map(profili?.map((p) => [p.user_id, p]) || []);
 

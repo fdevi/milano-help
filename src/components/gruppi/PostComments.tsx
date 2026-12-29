@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfiles } from "@/lib/publicProfiles";
 import { useAuth } from "@/contexts/AuthContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -50,8 +51,7 @@ const PostComments = ({ postId, gruppoId }: PostCommentsProps) => {
     queryKey: ["comment_profiles", commentUserIds.join(",")],
     queryFn: async () => {
       if (commentUserIds.length === 0) return [];
-      const { data } = await supabase.from("profiles").select("user_id, nome, cognome, avatar_url").in("user_id", commentUserIds);
-      return data || [];
+      return fetchPublicProfiles(commentUserIds);
     },
     enabled: commentUserIds.length > 0,
   });

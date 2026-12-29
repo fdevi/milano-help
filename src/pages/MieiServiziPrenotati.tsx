@@ -2,6 +2,7 @@ import { Link } from "@/lib/router-compat";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfiles } from "@/lib/publicProfiles";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import AuthLayout from "@/components/AuthLayout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -40,7 +41,7 @@ const MieiServiziPrenotati = () => {
       if (!data || data.length === 0) return [];
 
       const userIds = [...new Set(data.map((p) => p.utente_id))];
-      const { data: profiles } = await supabase.from("profiles").select("user_id, nome, cognome, email").in("user_id", userIds);
+      const profiles = await fetchPublicProfiles(userIds);
       const profMap = new Map((profiles || []).map((p) => [p.user_id, p]));
 
       return data.map((p) => ({
@@ -93,7 +94,7 @@ const MieiServiziPrenotati = () => {
                     <TableRow key={p.id}>
                       <TableCell className="font-medium">{p.titolo_servizio}</TableCell>
                       <TableCell className="text-sm">
-                        {p.cliente ? `${p.cliente.nome || ""} ${p.cliente.cognome || ""}`.trim() || p.cliente.email : "—"}
+                        {p.cliente ? `${p.cliente.nome || ""} ${p.cliente.cognome || ""}`.trim() || "Utente" : "—"}
                       </TableCell>
                       <TableCell className="text-sm">{new Date(p.data_prenotazione).toLocaleDateString("it-IT")}</TableCell>
                       <TableCell>

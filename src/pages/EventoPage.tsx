@@ -8,6 +8,7 @@ import { format } from "date-fns";
 import { it } from "date-fns/locale";
 import EmojiPicker from "emoji-picker-react";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfile, fetchPublicProfiles } from "@/lib/publicProfiles";
 import { sendPushNotification } from "@/lib/pushNotification";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdminMode } from "@/hooks/useAdminMode";
@@ -61,12 +62,7 @@ const EventoPage = () => {
   const { data: organizzatore } = useQuery({
     queryKey: ["profilo_organizzatore", evento?.organizzatore_id],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("user_id, nome, cognome, avatar_url, quartiere")
-        .eq("user_id", evento!.organizzatore_id)
-        .single();
-      return data;
+      return fetchPublicProfile(evento!.organizzatore_id);
     },
     enabled: !!evento?.organizzatore_id,
   });
@@ -112,10 +108,7 @@ const EventoPage = () => {
       if (!data || data.length === 0) return [];
 
       const userIds = [...new Set(data.map((c: any) => c.user_id))];
-      const { data: profili } = await supabase
-        .from("profiles")
-        .select("user_id, nome, cognome, avatar_url")
-        .in("user_id", userIds as string[]);
+      const profili = await fetchPublicProfiles(userIds as string[]);
 
       const profiliMap = new Map(profili?.map(p => [p.user_id, p]) || []);
       return data.map((c: any) => {

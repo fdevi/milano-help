@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "@/lib/router-compat";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfiles } from "@/lib/publicProfiles";
 import { useAuth } from "@/contexts/AuthContext";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
@@ -108,8 +109,7 @@ const GruppoDetail = () => {
     queryKey: ["gruppo_profiles", memberUserIds.join(",")],
     queryFn: async () => {
       if (memberUserIds.length === 0) return [];
-      const { data } = await supabase.from("profiles").select("user_id, nome, cognome, avatar_url, quartiere").in("user_id", memberUserIds);
-      return data || [];
+      return fetchPublicProfiles(memberUserIds);
     },
     enabled: memberUserIds.length > 0,
   });
@@ -194,8 +194,7 @@ const GruppoDetail = () => {
     queryKey: ["msg_profiles", msgUserIds.join(",")],
     queryFn: async () => {
       if (msgUserIds.length === 0) return [];
-      const { data } = await supabase.from("profiles").select("user_id, nome, cognome, avatar_url, quartiere").in("user_id", msgUserIds);
-      return data || [];
+      return fetchPublicProfiles(msgUserIds);
     },
     enabled: msgUserIds.length > 0,
   });
@@ -209,8 +208,7 @@ const GruppoDetail = () => {
     queryKey: ["pending_profiles", pendingUserIds.join(",")],
     queryFn: async () => {
       if (pendingUserIds.length === 0) return [];
-      const { data } = await supabase.from("profiles").select("user_id, nome, cognome, avatar_url").in("user_id", pendingUserIds);
-      return data || [];
+      return fetchPublicProfiles(pendingUserIds);
     },
     enabled: pendingUserIds.length > 0,
   });

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchModerationProfiles } from "@/lib/publicProfiles";
 import { sendPushNotification } from "@/lib/pushNotification";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { Input } from "@/components/ui/input";
@@ -115,10 +116,7 @@ const AdminAnnunci = () => {
 
       const userIds = [...new Set(annunciData.map((a) => a.user_id))];
       if (userIds.length > 0) {
-        const { data: profiles } = await supabase
-          .from("profiles")
-          .select("user_id, nome, cognome, email, username")
-          .in("user_id", userIds);
+        const profiles = await fetchModerationProfiles(userIds);
         const map: Record<string, ProfileInfo> = {};
         if (profiles) {
           for (const p of profiles) {
@@ -156,11 +154,7 @@ const AdminAnnunci = () => {
 
     // Fallback: fetch profile directly if not in map
     if (annuncio && !profile) {
-      const { data: fallbackProfile } = await supabase
-        .from("profiles")
-        .select("user_id, nome, cognome, email, username")
-        .eq("user_id", annuncio.user_id)
-        .maybeSingle();
+      const [fallbackProfile] = await fetchModerationProfiles([annuncio.user_id]);
       if (fallbackProfile) profile = fallbackProfile;
     }
 

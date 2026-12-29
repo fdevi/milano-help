@@ -3,6 +3,7 @@ import milanoTramonto from "@/assets/milano-tramonto.jpg";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfiles } from "@/lib/publicProfiles";
 import { Link } from "@/lib/router-compat";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -236,10 +237,7 @@ const Index = () => {
       if (!data || data.length === 0) return [];
 
       const userIds = [...new Set((data as any[]).map((e: any) => e.organizzatore_id))];
-      const { data: profili } = await supabase
-        .from('profiles')
-        .select('user_id, nome, cognome')
-        .in('user_id', userIds);
+      const profili = await fetchPublicProfiles(userIds);
 
       const profiliMap = new Map(profili?.map(p => [p.user_id, p]) || []);
 

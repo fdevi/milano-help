@@ -1902,6 +1902,10 @@ export type Database = {
           forse: number
         }[]
       }
+      conta_utenti_bloccati: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       count_group_members: { Args: { _gruppo_id: string }; Returns: number }
       fermate_con_linee: {
         Args: { stop_ids: string[] }
@@ -1909,6 +1913,37 @@ export type Database = {
           route_short_name: string
           route_type: number
           stop_id: string
+        }[]
+      }
+      get_contatti_annunci: {
+        Args: { _annuncio_ids: string[] }
+        Returns: {
+          annuncio_id: string
+          email: string
+          telefono: string
+        }[]
+      }
+      get_profili_moderazione: {
+        Args: { _user_ids: string[] }
+        Returns: {
+          cognome: string
+          email: string
+          nome: string
+          user_id: string
+          username: string
+        }[]
+      }
+      get_profili_pubblici: {
+        Args: { _user_ids: string[] }
+        Returns: {
+          avatar_url: string
+          cognome: string
+          created_at: string
+          nome: string
+          nome_attivita: string
+          quartiere: string
+          tipo_account: string
+          user_id: string
         }[]
       }
       has_role: {

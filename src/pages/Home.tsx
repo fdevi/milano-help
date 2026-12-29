@@ -5,6 +5,7 @@ import { formatDistanceToNow } from "date-fns";
 import { it } from "date-fns/locale";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfiles } from "@/lib/publicProfiles";
 import { useToast } from "@/hooks/use-toast";
 import AuthLayout from "@/components/AuthLayout";
 import { Button } from "@/components/ui/button";
@@ -154,7 +155,7 @@ const Home = () => {
       let profiliMap = new Map();
       if (userIds.length > 0) {
         const uniqueIds = [...new Set(userIds)];
-        const { data: profili } = await supabase.from('profiles').select('user_id, nome, cognome, avatar_url').in('user_id', uniqueIds);
+        const profili = await fetchPublicProfiles(uniqueIds);
         profiliMap = new Map(profili?.map(p => [p.user_id, p]) || []);
       }
 
@@ -206,7 +207,7 @@ const Home = () => {
       if (!data || data.length === 0) return [];
 
       const orgIds = [...new Set(data.map(e => e.organizzatore_id))];
-      const { data: profili } = await supabase.from('profiles').select('user_id, nome, cognome, avatar_url').in('user_id', orgIds);
+      const profili = await fetchPublicProfiles(orgIds);
       const profiliMap = new Map(profili?.map(p => [p.user_id, p]) || []);
 
       return data.map(evento => {

@@ -7,6 +7,7 @@ import EventStatusBadge from "@/components/EventStatusBadge";
 import { formatEventPrice } from "@/lib/eventPrice";
 import { it } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchListingContacts, fetchPublicProfile, fetchPublicProfiles } from "@/lib/publicProfiles";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -117,17 +118,17 @@ const CategoriaPage = () => {
         .order("created_at", { ascending: false });
       if (error) throw error;
 
-      const enriched = await Promise.all(
-        (data || []).map(async (annuncio: any) => {
-          const { data: profilo } = await supabase
-            .from("profiles")
-            .select("nome, cognome, nome_attivita, quartiere, avatar_url, telefono, email, mostra_telefono, mostra_email")
-            .eq("user_id", annuncio.user_id)
-            .single();
-          return { ...annuncio, profilo };
-        })
-      );
-      return enriched;
+      const [profili, contatti] = await Promise.all([
+        fetchPublicProfiles((data || []).map((a) => a.user_id)),
+        fetchListingContacts((data || []).map((a) => a.id)),
+      ]);
+      const profiliMap = new Map(profili.map((p) => [p.user_id, p]));
+      const contattiMap = new Map(contatti.map((c) => [c.annuncio_id, c]));
+      return (data || []).map((annuncio) => ({
+        ...annuncio,
+        profilo: profiliMap.get(annuncio.user_id) ?? null,
+        contatti: contattiMap.get(annuncio.id) ?? null,
+      }));
     },
     enabled: isSpecial && !!categoria?.id,
     staleTime: 30_000,
@@ -146,11 +147,7 @@ const CategoriaPage = () => {
 
       const eventiConOrg = await Promise.all(
         (data || []).map(async (evento: any) => {
-          const { data: profilo } = await supabase
-            .from("profiles")
-            .select("nome, cognome, avatar_url")
-            .eq("user_id", evento.organizzatore_id)
-            .single();
+          const profilo = await fetchPublicProfile(evento.organizzatore_id);
           const isExternal = !!evento.fonte_esterna;
           return {
             ...evento,
@@ -472,13 +469,13 @@ const CategoriaPage = () => {
 
                             {/* Contact icons */}
                             <div className="flex items-center gap-3 mt-1.5" onClick={(e) => e.preventDefault()}>
-                              {profilo?.mostra_telefono && profilo?.telefono && (
-                                <a href={`tel:${profilo.telefono}`} onClick={(e) => e.stopPropagation()} className={`${isProf ? 'text-blue-600 hover:text-blue-800' : 'text-emerald-600 hover:text-emerald-800'} transition-colors`}>
+                              {annuncio.contatti?.telefono && (
+                                <a href={`tel:${annuncio.contatti.telefono}`} onClick={(e) => e.stopPropagation()} className={`${isProf ? 'text-blue-600 hover:text-blue-800' : 'text-emerald-600 hover:text-emerald-800'} transition-colors`}>
                                   <Phone className="w-4 h-4" />
                                 </a>
                               )}
-                              {profilo?.mostra_email && profilo?.email && (
-                                <a href={`mailto:${profilo.email}`} onClick={(e) => e.stopPropagation()} className={`${isProf ? 'text-blue-600 hover:text-blue-800' : 'text-emerald-600 hover:text-emerald-800'} transition-colors`}>
+                              {annuncio.contatti?.email && (
+                                <a href={`mailto:${annuncio.contatti.email}`} onClick={(e) => e.stopPropagation()} className={`${isProf ? 'text-blue-600 hover:text-blue-800' : 'text-emerald-600 hover:text-emerald-800'} transition-colors`}>
                                   <Mail className="w-4 h-4" />
                                 </a>
                               )}

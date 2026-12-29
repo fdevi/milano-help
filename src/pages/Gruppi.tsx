@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@/lib/router-compat";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfile } from "@/lib/publicProfiles";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuartieri } from "@/hooks/useQuartieri";
 import { useAdminMode } from "@/hooks/useAdminMode";
@@ -106,11 +107,7 @@ const Gruppi = () => {
         (data || []).map(async (gruppo) => {
           const [countResult, creatorResult] = await Promise.all([
             supabase.rpc("count_group_members", { _gruppo_id: gruppo.id }),
-            supabase
-              .from("profiles")
-              .select("nome, cognome")
-              .eq("user_id", gruppo.creatore_id)
-              .single(),
+            fetchPublicProfile(gruppo.creatore_id).then((data) => ({ data })),
           ]);
           const isAdminCreator = gruppo.pubblicato_come_admin === true;
           return {

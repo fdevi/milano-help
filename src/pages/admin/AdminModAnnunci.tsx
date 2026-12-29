@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchModerationProfiles } from "@/lib/publicProfiles";
 import { sendPushNotification } from "@/lib/pushNotification";
 import { useAuth } from "@/contexts/AuthContext";
 import { Check, X, Eye, MoreHorizontal, Trash2, PauseCircle } from "lucide-react";
@@ -64,10 +65,7 @@ const AdminModAnnunci = () => {
 
     if (data && data.length > 0) {
       const userIds = [...new Set(data.map(a => a.user_id))];
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("user_id, nome, cognome, email")
-        .in("user_id", userIds);
+      const profiles = await fetchModerationProfiles(userIds);
 
       const profileMap = new Map(profiles?.map(p => [p.user_id, p]) ?? []);
       const enriched = data.map(a => ({

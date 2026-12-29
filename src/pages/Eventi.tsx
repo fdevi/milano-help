@@ -6,6 +6,7 @@ import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfile } from "@/lib/publicProfiles";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   CalendarDays,
@@ -216,11 +217,7 @@ const Eventi = () => {
         (data as any[]).map(async (evento: any) => {
           console.log("👤 Carico profilo per organizzatore:", evento.organizzatore_id);
           
-          const { data: profilo } = await supabase
-            .from('profiles')
-            .select('nome, cognome, avatar_url')
-            .eq('user_id', evento.organizzatore_id)
-            .single();
+          const profilo = await fetchPublicProfile(evento.organizzatore_id);
           
           const isExternal = !!evento.fonte_esterna;
           return {
