@@ -27,7 +27,6 @@ import { Route as DonazioniIndexRouteImport } from './routes/donazioni/index'
 import { Route as EventiIndexRouteImport } from './routes/eventi/index'
 import { Route as EventoIdRouteImport } from './routes/evento/$id'
 import { Route as FaqIndexRouteImport } from './routes/faq/index'
-import { Route as FermateIndexRouteImport } from './routes/fermate/index'
 import { Route as ForgotPasswordIndexRouteImport } from './routes/forgot-password/index'
 import { Route as GruppiIndexRouteImport } from './routes/gruppi/index'
 import { Route as GruppoIdRouteImport } from './routes/gruppo/$id'
@@ -161,11 +160,6 @@ const EventoIdRoute = EventoIdRouteImport.update({
 const FaqIndexRoute = FaqIndexRouteImport.update({
   id: '/faq/',
   path: '/faq/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FermateIndexRoute = FermateIndexRouteImport.update({
-  id: '/fermate/',
-  path: '/fermate/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordIndexRoute = ForgotPasswordIndexRouteImport.update({
@@ -419,7 +413,6 @@ export interface FileRoutesByFullPath {
   '/donazioni/': typeof DonazioniIndexRoute
   '/eventi/': typeof EventiIndexRoute
   '/faq/': typeof FaqIndexRoute
-  '/fermate/': typeof FermateIndexRoute
   '/forgot-password/': typeof ForgotPasswordIndexRoute
   '/gruppi/': typeof GruppiIndexRoute
   '/home/': typeof HomeIndexRoute
@@ -484,7 +477,6 @@ export interface FileRoutesByTo {
   '/donazioni': typeof DonazioniIndexRoute
   '/eventi': typeof EventiIndexRoute
   '/faq': typeof FaqIndexRoute
-  '/fermate': typeof FermateIndexRoute
   '/forgot-password': typeof ForgotPasswordIndexRoute
   '/gruppi': typeof GruppiIndexRoute
   '/home': typeof HomeIndexRoute
@@ -550,7 +542,6 @@ export interface FileRoutesById {
   '/donazioni/': typeof DonazioniIndexRoute
   '/eventi/': typeof EventiIndexRoute
   '/faq/': typeof FaqIndexRoute
-  '/fermate/': typeof FermateIndexRoute
   '/forgot-password/': typeof ForgotPasswordIndexRoute
   '/gruppi/': typeof GruppiIndexRoute
   '/home/': typeof HomeIndexRoute
@@ -617,7 +608,6 @@ export interface FileRouteTypes {
     | '/donazioni/'
     | '/eventi/'
     | '/faq/'
-    | '/fermate/'
     | '/forgot-password/'
     | '/gruppi/'
     | '/home/'
@@ -682,7 +672,6 @@ export interface FileRouteTypes {
     | '/donazioni'
     | '/eventi'
     | '/faq'
-    | '/fermate'
     | '/forgot-password'
     | '/gruppi'
     | '/home'
@@ -747,7 +736,6 @@ export interface FileRouteTypes {
     | '/donazioni/'
     | '/eventi/'
     | '/faq/'
-    | '/fermate/'
     | '/forgot-password/'
     | '/gruppi/'
     | '/home/'
@@ -813,7 +801,6 @@ export interface RootRouteChildren {
   DonazioniIndexRoute: typeof DonazioniIndexRoute
   EventiIndexRoute: typeof EventiIndexRoute
   FaqIndexRoute: typeof FaqIndexRoute
-  FermateIndexRoute: typeof FermateIndexRoute
   ForgotPasswordIndexRoute: typeof ForgotPasswordIndexRoute
   GruppiIndexRoute: typeof GruppiIndexRoute
   HomeIndexRoute: typeof HomeIndexRoute
@@ -982,13 +969,6 @@ declare module '@tanstack/react-router' {
       path: '/faq'
       fullPath: '/faq/'
       preLoaderRoute: typeof FaqIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/fermate/': {
-      id: '/fermate/'
-      path: '/fermate'
-      fullPath: '/fermate/'
-      preLoaderRoute: typeof FermateIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password/': {
@@ -1325,7 +1305,6 @@ const rootRouteChildren: RootRouteChildren = {
   DonazioniIndexRoute: DonazioniIndexRoute,
   EventiIndexRoute: EventiIndexRoute,
   FaqIndexRoute: FaqIndexRoute,
-  FermateIndexRoute: FermateIndexRoute,
   ForgotPasswordIndexRoute: ForgotPasswordIndexRoute,
   GruppiIndexRoute: GruppiIndexRoute,
   HomeIndexRoute: HomeIndexRoute,

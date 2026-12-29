@@ -1,4 +1,4 @@
-import { Home, LayoutList, Users, CalendarDays, PlusCircle, Settings, Mail, Handshake, Heart, MessageCircle, Briefcase, Train, Building2, Store, Rss, ShieldCheck } from "lucide-react";
+import { Home, LayoutList, Users, CalendarDays, PlusCircle, Settings, Mail, Handshake, Heart, MessageCircle, Briefcase, Building2, Store, Rss, ShieldCheck } from "lucide-react";
 import { Link, useLocation } from "@/lib/router-compat";
 import { useRoleCheck } from "@/hooks/useRoleCheck";
 import { useTipoAccount } from "@/hooks/useTipoAccount";
@@ -12,7 +12,6 @@ const mainItems = [
   { title: "Eventi", url: "/eventi", icon: CalendarDays },
   { title: "Servizi", url: "/servizi", icon: Briefcase },
   { title: "Pubblica", url: "/nuovo-annuncio", icon: PlusCircle },
-  { title: "Fermate", url: "/fermate", icon: Train },
   { title: "Chat", url: "/chat", icon: MessageCircle },
 ];
 

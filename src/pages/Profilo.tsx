@@ -3,9 +3,8 @@ import type { TablesUpdate } from "@/integrations/supabase/types";
 import { motion } from "framer-motion";
 import {
   Camera, MapPin, CalendarDays, Heart, FileText, Save,
-  Loader2, User, Bell, Shield, Eye, Mail, Phone, Pencil, Trash2, Plus, Clock, CheckCircle, XCircle, AlertTriangle, CalendarClock, RefreshCw, Train,
+  Loader2, User, Bell, Shield, Eye, Mail, Phone, Pencil, Trash2, Plus, Clock, CheckCircle, XCircle, AlertTriangle, CalendarClock, RefreshCw,
 } from "lucide-react";
-import { useFermatePreferite } from "@/hooks/useFermatePreferite";
 import OneSignalDiagnostics from "@/components/OneSignalDiagnostics";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -178,7 +177,6 @@ const Profilo = () => {
     enabled: !!user,
   });
 
-  const { preferiti: preferitiFermate } = useFermatePreferite();
 
   const handleDeleteAnnuncio = async () => {
     if (!deleteAnnuncioId) return;
@@ -359,7 +357,6 @@ const Profilo = () => {
             <TabsTrigger value="dati" className="gap-1.5 flex-1 min-w-[110px] sm:min-w-0"><User className="w-4 h-4" /> <span className="whitespace-nowrap">I miei dati</span></TabsTrigger>
             <TabsTrigger value="annunci" className="gap-1.5 flex-1 min-w-[110px] sm:min-w-0"><FileText className="w-4 h-4" /> <span className="whitespace-nowrap">Annunci</span></TabsTrigger>
             <TabsTrigger value="eventi" className="gap-1.5 flex-1 min-w-[110px] sm:min-w-0"><CalendarDays className="w-4 h-4" /> <span className="whitespace-nowrap">Eventi</span></TabsTrigger>
-            <TabsTrigger value="fermate" className="gap-1.5 flex-1 min-w-[110px] sm:min-w-0"><Train className="w-4 h-4" /> <span className="whitespace-nowrap">Fermate</span></TabsTrigger>
             <TabsTrigger value="preferenze" className="gap-1.5 flex-1 min-w-[110px] sm:min-w-0"><Shield className="w-4 h-4" /> <span className="whitespace-nowrap">Preferenze</span></TabsTrigger>
           </TabsList>
 
@@ -479,58 +476,6 @@ const Profilo = () => {
                     </form>
                   )}
                 </div>
-              </Card>
-            </motion.div>
-          </TabsContent>
-
-          {/* ── Tab: Le mie fermate ── */}
-          <TabsContent value="fermate">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-              <Card className="p-6 shadow-card space-y-4">
-                <h3 className="font-heading font-semibold text-foreground flex items-center gap-2">
-                  <Train className="w-4 h-4 text-primary" /> Le mie fermate
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  Le tue fermate preferite. Clicca su una fermata per aprirla sulla mappa.
-                </p>
-                {!preferitiFermate || preferitiFermate.length === 0 ? (
-                  <div className="text-center py-8 space-y-3">
-                    <p className="text-sm text-muted-foreground">Nessuna fermata tra i preferiti.</p>
-                    <Link to="/fermate">
-                      <Button variant="outline" size="sm" className="gap-1.5">
-                        <MapPin className="w-3.5 h-3.5" /> Vai alla mappa fermate
-                      </Button>
-                    </Link>
-                  </div>
-                ) : (
-                  <ul className="space-y-2">
-                    {preferitiFermate.map((pref) => (
-                      <li key={pref.id}>
-                        <Link
-                          to={`/fermate?fermata=${pref.stop_id}`}
-                          className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-accent/50 hover:shadow-xs transition-all"
-                        >
-                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                            <Train className="w-5 h-5 text-primary" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium">{pref.stop_name ?? pref.stop_id}</p>
-                          </div>
-                          <MapPin className="w-4 h-4 text-muted-foreground shrink-0" />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {preferitiFermate && preferitiFermate.length > 0 && (
-                  <div className="pt-2">
-                    <Link to="/fermate">
-                      <Button variant="outline" size="sm" className="gap-1.5">
-                        <MapPin className="w-3.5 h-3.5" /> Apri mappa fermate
-                      </Button>
-                    </Link>
-                  </div>
-                )}
               </Card>
             </motion.div>
           </TabsContent>
