@@ -33,7 +33,6 @@ import { Route as GruppiIndexRouteImport } from './routes/gruppi/index'
 import { Route as GruppoIdRouteImport } from './routes/gruppo/$id'
 import { Route as HomeIndexRouteImport } from './routes/home/index'
 import { Route as HowItWorksIndexRouteImport } from './routes/how-it-works/index'
-import { Route as ImportFermateIndexRouteImport } from './routes/import-fermate/index'
 import { Route as InvitaIndexRouteImport } from './routes/invita/index'
 import { Route as LoginIndexRouteImport } from './routes/login/index'
 import { Route as MieiAnnunciIndexRouteImport } from './routes/miei-annunci/index'
@@ -192,11 +191,6 @@ const HomeIndexRoute = HomeIndexRouteImport.update({
 const HowItWorksIndexRoute = HowItWorksIndexRouteImport.update({
   id: '/how-it-works/',
   path: '/how-it-works/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ImportFermateIndexRoute = ImportFermateIndexRouteImport.update({
-  id: '/import-fermate/',
-  path: '/import-fermate/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InvitaIndexRoute = InvitaIndexRouteImport.update({
@@ -430,7 +424,6 @@ export interface FileRoutesByFullPath {
   '/gruppi/': typeof GruppiIndexRoute
   '/home/': typeof HomeIndexRoute
   '/how-it-works/': typeof HowItWorksIndexRoute
-  '/import-fermate/': typeof ImportFermateIndexRoute
   '/invita/': typeof InvitaIndexRoute
   '/login/': typeof LoginIndexRoute
   '/miei-annunci/': typeof MieiAnnunciIndexRoute
@@ -496,7 +489,6 @@ export interface FileRoutesByTo {
   '/gruppi': typeof GruppiIndexRoute
   '/home': typeof HomeIndexRoute
   '/how-it-works': typeof HowItWorksIndexRoute
-  '/import-fermate': typeof ImportFermateIndexRoute
   '/invita': typeof InvitaIndexRoute
   '/login': typeof LoginIndexRoute
   '/miei-annunci': typeof MieiAnnunciIndexRoute
@@ -563,7 +555,6 @@ export interface FileRoutesById {
   '/gruppi/': typeof GruppiIndexRoute
   '/home/': typeof HomeIndexRoute
   '/how-it-works/': typeof HowItWorksIndexRoute
-  '/import-fermate/': typeof ImportFermateIndexRoute
   '/invita/': typeof InvitaIndexRoute
   '/login/': typeof LoginIndexRoute
   '/miei-annunci/': typeof MieiAnnunciIndexRoute
@@ -631,7 +622,6 @@ export interface FileRouteTypes {
     | '/gruppi/'
     | '/home/'
     | '/how-it-works/'
-    | '/import-fermate/'
     | '/invita/'
     | '/login/'
     | '/miei-annunci/'
@@ -697,7 +687,6 @@ export interface FileRouteTypes {
     | '/gruppi'
     | '/home'
     | '/how-it-works'
-    | '/import-fermate'
     | '/invita'
     | '/login'
     | '/miei-annunci'
@@ -763,7 +752,6 @@ export interface FileRouteTypes {
     | '/gruppi/'
     | '/home/'
     | '/how-it-works/'
-    | '/import-fermate/'
     | '/invita/'
     | '/login/'
     | '/miei-annunci/'
@@ -830,7 +818,6 @@ export interface RootRouteChildren {
   GruppiIndexRoute: typeof GruppiIndexRoute
   HomeIndexRoute: typeof HomeIndexRoute
   HowItWorksIndexRoute: typeof HowItWorksIndexRoute
-  ImportFermateIndexRoute: typeof ImportFermateIndexRoute
   InvitaIndexRoute: typeof InvitaIndexRoute
   LoginIndexRoute: typeof LoginIndexRoute
   MieiAnnunciIndexRoute: typeof MieiAnnunciIndexRoute
@@ -1037,13 +1024,6 @@ declare module '@tanstack/react-router' {
       path: '/how-it-works'
       fullPath: '/how-it-works/'
       preLoaderRoute: typeof HowItWorksIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/import-fermate/': {
-      id: '/import-fermate/'
-      path: '/import-fermate'
-      fullPath: '/import-fermate/'
-      preLoaderRoute: typeof ImportFermateIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invita/': {
@@ -1350,7 +1330,6 @@ const rootRouteChildren: RootRouteChildren = {
   GruppiIndexRoute: GruppiIndexRoute,
   HomeIndexRoute: HomeIndexRoute,
   HowItWorksIndexRoute: HowItWorksIndexRoute,
-  ImportFermateIndexRoute: ImportFermateIndexRoute,
   InvitaIndexRoute: InvitaIndexRoute,
   LoginIndexRoute: LoginIndexRoute,
   MieiAnnunciIndexRoute: MieiAnnunciIndexRoute,
