@@ -36,6 +36,12 @@ const BUSINESS_CATEGORY_COLORS: Record<string, string> = {
   "Altro": "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200",
 };
 
+// Trasforma URL assoluti Supabase in URL relativi al dominio (per aggirare OpaqueResponseBlocking)
+const toRelativeStorageUrl = (url: string | null | undefined) => {
+  if (!url) return "";
+  return url.replace(/^https?:\/\/[^/]+\/storage/, "/storage");
+};
+
 const AnnuncioPage = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
@@ -346,7 +352,8 @@ const AnnuncioPage = () => {
 
   const categoria = annuncio?.categorie_annunci as { id: string; nome: string; label: string; icona: string } | null;
   const CatIcon: LucideIcon = categoria ? (icons as Record<string, LucideIcon>)[categoria.icona] || icons.Circle : icons.Circle;
-  const images = annuncio?.immagini?.filter(Boolean) || [];
+  // MODIFICA: converte gli URL Supabase in URL relativi al dominio
+  const images = (annuncio?.immagini || []).filter(Boolean).map((url: string) => toRelativeStorageUrl(url));
 
   const lat = annuncio?.lat;
   const lon = annuncio?.lon;
@@ -854,7 +861,8 @@ const AnnuncioPage = () => {
                       <Link key={a.id} to={`/annuncio/${a.id}`} className="flex gap-3 group">
                         <div className="w-16 h-16 rounded-lg bg-muted overflow-hidden flex-shrink-0">
                           {a.immagini?.[0] ? (
-                            <img src={a.immagini[0]} alt={a.titolo} loading="lazy" className="w-full h-full object-cover" />
+                            /* MODIFICA: URL relativo anche per la miniatura */
+                            <img src={toRelativeStorageUrl(a.immagini[0])} alt={a.titolo} loading="lazy" className="w-full h-full object-cover" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center"><CatIcon className="w-5 h-5 text-muted-foreground/40" /></div>
                           )}
