@@ -244,72 +244,69 @@ const Register = () => {
     setForm(prev => ({ ...prev, [field]: value }));
   };
 
- // Map initialization
-useEffect(() => {
-  if (step !== 3 || !mapRef.current) return;
+  // Map initialization
+  useEffect(() => {
+    if (step !== 3 || !mapRef.current) return;
 
-  let map: any = null;
-  let marker: any = null;
+    let map: any = null;
+    let marker: any = null;
 
-  const initMap = async () => {
-    try {
-      // Pulisci il container
-      if (mapRef.current) {
-        mapRef.current.innerHTML = '';
+    const initMap = async () => {
+      try {
+        if (mapRef.current) {
+          mapRef.current.innerHTML = '';
+        }
+
+        const L = await import("leaflet");
+        await import("leaflet/dist/leaflet.css");
+
+        if (!mapRef.current) return;
+
+        map = L.map(mapRef.current, {
+          zoomControl: true,
+          attributionControl: false,
+          scrollWheelZoom: true,
+        }).setView(mapCoords, 14);
+
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(map);
+
+        const icon = L.divIcon({
+          className: '',
+          html: `<div style="position:relative;width:32px;height:42px;">
+            <div style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:14px;height:6px;background:rgba(0,0,0,0.25);border-radius:50%;filter:blur(2px);"></div>
+            <svg viewBox="0 0 32 42" width="32" height="42" xmlns="http://www.w3.org/2000/svg">
+              <path d="M16 0C7.16 0 0 7.16 0 16c0 12 16 26 16 26s16-14 16-26C32 7.16 24.84 0 16 0z" fill="hsl(158,64%,36%)" stroke="white" stroke-width="2"/>
+              <circle cx="16" cy="15" r="6" fill="white"/>
+            </svg>
+          </div>`,
+          iconSize: [32, 42],
+          iconAnchor: [16, 42],
+          popupAnchor: [0, -42]
+        });
+
+        marker = L.marker(mapCoords, { icon, draggable: true, autoPanOnFocus: true }).addTo(map);
+
+        marker.on("dragend", () => {
+          const pos = marker.getLatLng();
+          setMapCoords([pos.lat, pos.lng]);
+          reverseGeocode(pos.lat, pos.lng);
+        });
+
+      } catch (error) {
+        console.error("Errore caricamento mappa:", error);
       }
+    };
 
-      const L = await import("leaflet");
-      await import("leaflet/dist/leaflet.css");
+    initMap();
 
-      if (!mapRef.current) return;
-
-      map = L.map(mapRef.current, { 
-        zoomControl: true, 
-        attributionControl: false,
-        scrollWheelZoom: true,
-      }).setView(mapCoords, 14);
-
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-      }).addTo(map);
-
-      // Marker personalizzato con pin grande e ombra
-      const icon = L.divIcon({ 
-        className: '', 
-        html: `<div style="position:relative;width:32px;height:42px;">
-          <div style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:14px;height:6px;background:rgba(0,0,0,0.25);border-radius:50%;filter:blur(2px);"></div>
-          <svg viewBox="0 0 32 42" width="32" height="42" xmlns="http://www.w3.org/2000/svg">
-            <path d="M16 0C7.16 0 0 7.16 0 16c0 12 16 26 16 26s16-14 16-26C32 7.16 24.84 0 16 0z" fill="hsl(158,64%,36%)" stroke="white" stroke-width="2"/>
-            <circle cx="16" cy="15" r="6" fill="white"/>
-          </svg>
-        </div>`,
-        iconSize: [32, 42], 
-        iconAnchor: [16, 42],
-        popupAnchor: [0, -42]
-      });
-
-      marker = L.marker(mapCoords, { icon, draggable: true, autoPanOnFocus: true }).addTo(map);
-      
-      marker.on("dragend", () => {
-        const pos = marker.getLatLng();
-        setMapCoords([pos.lat, pos.lng]);
-        reverseGeocode(pos.lat, pos.lng);
-      });
-
-    } catch (error) {
-      console.error("Errore caricamento mappa:", error);
-    }
-  };
-
-  initMap();
-
-  // Cleanup function
-  return () => {
-    if (map) {
-      map.remove();
-    }
-  };
-}, [step, mapCoords, reverseGeocode]);
+    return () => {
+      if (map) {
+        map.remove();
+      }
+    };
+  }, [step, mapCoords, reverseGeocode]);
 
   // Click outside to close quartiere dropdown
   useEffect(() => {
@@ -321,56 +318,6 @@ useEffect(() => {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [showSuggestions]);
-
-  // Address autocomplete: Photon (primary) con fallback Nominatim — debounce 200ms, ricerca da 2 caratteri
-  // useEffect(() => {
-  //   const query = form.indirizzo.trim();
-  //   if (addressSearchTimeoutRef.current) {
-  //     clearTimeout(addressSearchTimeoutRef.current);
-  //     addressSearchTimeoutRef.current = null;
-  //   }
-  //   if (query.length < 2) {
-  //     setAddressSuggestions([]);
-  //     setShowAddressSuggestions(false);
-  //     return;
-  //   }
-  //   addressSearchTimeoutRef.current = setTimeout(() => {     
-  //     setAddressSearchLoading(true);
-  //     const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5&osm_tag=place:house,street&lat=45.4642&lon=9.1900&zoom=12&lang=it`;
-  //     fetch(photonUrl)
-  //       .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Photon error"))))
-  //       .then((data: { features?: PhotonFeature[] }) => {    
-  //         const features = data?.features ?? [];
-  //         if (features.length > 0) {
-  //           setAddressSuggestions(features.slice(0, 5).map((f) => ({ type: "photon" as const, data: f })));
-  //           return;
-  //         }
-  //         throw new Error("No Photon results");
-  //       })
-  //       .catch(() => {
-  //         const params = new URLSearchParams({
-  //           format: "json",
-  //           addressdetails: "1",
-  //           limit: "5",
-  //           q: `${query}, Milano, Italia`,
-  //         });
-  //         return fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
-  //           headers: { "Accept-Language": "it", "User-Agent": "MilanoHelp-Register/1.0" },
-  //         })
-  //           .then((res) => res.json())
-  //           .then((data: NominatimSearchResult[]) => {       
-  //             const filtered = data.filter(
-  //               (item) => item.address?.city === "Milano" || item.display_name.toLowerCase().includes("milano")
-  //             );
-  //             setAddressSuggestions(filtered.slice(0, 5).map((item) => ({ type: "nominatim" as const, data: item })));    
-  //           });
-  //       })
-  //       .finally(() => setAddressSearchLoading(false));      
-  //   }, 200);
-  //   return () => {
-  //     if (addressSearchTimeoutRef.current) clearTimeout(addressSearchTimeoutRef.current);
-  //   };
-  // }, [form.indirizzo]);
 
   // Click outside to close address dropdown
   useEffect(() => {
@@ -406,7 +353,7 @@ useEffect(() => {
       const addr = n.address;
       if (addr) {
         if (addr.house_number) updateForm("civico", addr.house_number);
-        if (addr.postcode) updateForm("cap", addr.postcode); 
+        if (addr.postcode) updateForm("cap", addr.postcode);
         const rawQuartiere = addr.quarter || addr.neighbourhood || addr.suburb || "";
         const matched = matchQuartiere(rawQuartiere, quartieri) || matchQuartiere(addr.road || "", quartieri) || matchQuartiere(`${rawQuartiere} ${addr.road || ""}`, quartieri);
         const finalQ = matched || rawQuartiere;
@@ -430,7 +377,7 @@ useEffect(() => {
     setGeoError("");
     navigator.geolocation.getCurrentPosition(
       async (position) => {
-        const { latitude, longitude } = position.coords;     
+        const { latitude, longitude } = position.coords;
         setMapCoords([latitude, longitude]);
         await reverseGeocode(latitude, longitude);
         setGeoLoading(false);
@@ -475,14 +422,14 @@ useEffect(() => {
       return;
     }
     if (!form.email || !form.username || !form.nome || !form.cognome) {
-      toast({ title: "Campi mancanti", description: "Compila tutti i campi obbligatori.", variant: "destructive" });      
+      toast({ title: "Campi mancanti", description: "Compila tutti i campi obbligatori.", variant: "destructive" });
       return;
     }
 
     setLoading(true);
 
     // 1. Sign up with Supabase Auth
-    const trimmedEmail = form.email.trim().toLowerCase();    
+    const trimmedEmail = form.email.trim().toLowerCase();
     const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
       email: trimmedEmail,
       password: form.password,
@@ -552,33 +499,32 @@ useEffect(() => {
       }
     }
 
-          // 4. Invia email di conferma
-          try {
-            const confirmationLink = `${window.location.origin}/auth/confirm?email=${form.email}`;
-            
-            console.log("📤 Tentativo invio email a:", form.email);
-            
-            const { data: fnData, error: fnError } = await supabase.functions.invoke('send-auth-email', {
-              body: {
-                to: trimmedEmail,
-                type: 'confirmation',
-                data: { confirmationLink }
-              },
-            });
-    
-            if (fnError) {
-              console.error("❌ Errore Edge Function:", fnError);
-            } else {
-              console.log("✅ Email di conferma inviata a", trimmedEmail, fnData);
-            }
-          } catch (emailError) {
-            console.error("❌ Errore invio email:", emailError);
-          }
+    // 4. Invia email di conferma
+    try {
+      const confirmationLink = `${window.location.origin}/auth/confirm?email=${form.email}`;
+
+      console.log("📤 Tentativo invio email a:", form.email);
+
+      const { data: fnData, error: fnError } = await supabase.functions.invoke('send-auth-email', {
+        body: {
+          to: trimmedEmail,
+          type: 'confirmation',
+          data: { confirmationLink }
+        },
+      });
+
+      if (fnError) {
+        console.error("❌ Errore Edge Function:", fnError);
+      } else {
+        console.log("✅ Email di conferma inviata a", trimmedEmail, fnData);
+      }
+    } catch (emailError) {
+      console.error("❌ Errore invio email:", emailError);
+    }
 
     setLoading(false);
     setRegistrationComplete(true);
   };
-  
 
   const stepTitles = [
     "Credenziali di accesso",
@@ -599,10 +545,10 @@ useEffect(() => {
             className="w-full max-w-md text-center"
           >
             <div className="bg-card rounded-xl p-8 shadow-card border">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">        
-                <Check className="w-8 h-8 text-primary" />   
+              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <Check className="w-8 h-8 text-primary" />
               </div>
-              <h2 className="font-heading font-extrabold text-xl text-foreground mb-2">Registrazione completata!</h2>     
+              <h2 className="font-heading font-extrabold text-xl text-foreground mb-2">Registrazione completata!</h2>
               <p className="text-sm text-muted-foreground mb-6">
                 Ti abbiamo inviato un'email di conferma. Clicca sul link nell'email per attivare il tuo account e poter accedere.
               </p>
@@ -632,26 +578,18 @@ useEffect(() => {
             {step === 1 && (
               <div className="mt-4">
                 <Button type="button" variant="outline" className="w-full" onClick={async () => {
-                  setGoogleLoading(true);
-                  const { error } = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
-                  setGoogleLoading(false);
-                  if (error) toast({ title: "Errore con Google", description: error.message, variant: "destructive" });
-                }} disabled={googleLoading}>
+  setGoogleLoading(true);
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: window.location.origin },
+  });
+  setGoogleLoading(false);
+  if (error) toast({ title: "Errore con Google", description: error.message, variant: "destructive" });
+}} disabled={googleLoading}>
                   {googleLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : (
                     <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
                   )}
                   Registrati con Google
-                </Button>
-                <Button type="button" variant="outline" className="w-full mt-2" onClick={async () => {
-                  setGoogleLoading(true);
-                  const { error } = await lovable.auth.signInWithOAuth("apple", { redirect_uri: window.location.origin });
-                  setGoogleLoading(false);
-                  if (error) toast({ title: "Errore con Apple", description: error.message, variant: "destructive" });
-                }} disabled={googleLoading}>
-                  {googleLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : (
-                    <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg>
-                  )}
-                  Registrati con Apple
                 </Button>
                 <div className="relative my-4">
                   <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
@@ -684,7 +622,7 @@ useEffect(() => {
               {step === 1 && (
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="email">Email *</Label>   
+                    <Label htmlFor="email">Email *</Label>
                     <Input id="email" type="email" placeholder="la-tua@email.com" value={form.email} onChange={e => updateForm("email", e.target.value)} />
                     {step1Attempted && !form.email.trim() && (
                       <p className="text-xs text-destructive mt-1">L&apos;email è obbligatoria</p>
@@ -731,11 +669,11 @@ useEffect(() => {
                       <Input
                         id="confirmPassword"
                         type={showConfirmPassword ? "text" : "password"}
-                        placeholder="Ripeti la password"     
+                        placeholder="Ripeti la password"
                         value={form.confirmPassword}
                         onChange={e => updateForm("confirmPassword", e.target.value)}
                       />
-                      <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">  
+                      <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                         {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
@@ -752,11 +690,11 @@ useEffect(() => {
                 </div>
               )}
 
-{step === 2 && (
+              {step === 2 && (
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="nome">Nome *</Label>   
+                      <Label htmlFor="nome">Nome *</Label>
                       <Input id="nome" placeholder="Il tuo nome" value={form.nome} onChange={e => updateForm("nome", e.target.value)} />
                       {step2Attempted && !form.nome.trim() && (
                         <p className="text-xs text-destructive mt-1">Il nome è obbligatorio</p>
@@ -828,7 +766,7 @@ useEffect(() => {
                         <SelectItem value="non-specificato">Preferisco non specificare</SelectItem>
                       </SelectContent>
                     </Select>
-                    {step2Attempted && !form.sesso && (      
+                    {step2Attempted && !form.sesso && (
                       <p className="text-xs text-destructive mt-1">Il sesso è obbligatorio</p>
                     )}
                   </div>
@@ -842,15 +780,15 @@ useEffect(() => {
                   </div>
 
                   <div>
-                    <Label>Foto profilo (opzionale)</Label>  
+                    <Label>Foto profilo (opzionale)</Label>
                     <input
                       ref={fileInputRef}
                       type="file"
                       accept="image/*"
                       className="sr-only"
                       id="foto-profilo"
-                      aria-label="Carica foto profilo"       
-                      onChange={handleFotoProfiloChange}     
+                      aria-label="Carica foto profilo"
+                      onChange={handleFotoProfiloChange}
                     />
                     <div className="mt-1 flex flex-col sm:flex-row items-center gap-4">
                       {form.fotoProfilo && fotoProfiloPreviewUrl ? (
@@ -864,36 +802,36 @@ useEffect(() => {
                                 onFotoPanStart(e.clientX, e.clientY);
                               }}
                               onTouchStart={(e) => {
-                                { const touch = e.touches[0]; if (e.touches.length === 1 && touch) onFotoPanStart(touch.clientX, touch.clientY); }   
+                                { const touch = e.touches[0]; if (e.touches.length === 1 && touch) onFotoPanStart(touch.clientX, touch.clientY); }
                               }}
                               role="img"
                               aria-label="Trascina per centrare la foto"
                             >
                               <img
-                                src={fotoProfiloPreviewUrl}  
-                                alt="Anteprima foto profilo" 
+                                src={fotoProfiloPreviewUrl}
+                                alt="Anteprima foto profilo"
                                 className="pointer-events-none absolute left-1/2 top-1/2 object-cover"
                                 style={
-                                  fotoProfiloPanLimits       
+                                  fotoProfiloPanLimits
                                     ? {
                                         width: fotoProfiloPanLimits.coverWidth,
                                         height: fotoProfiloPanLimits.coverHeight,
                                         transform: `translate(calc(-50% + ${fotoProfiloOffset.offsetX}px), calc(-50% + ${fotoProfiloOffset.offsetY}px))`,
                                       }
                                     : {
-                                        width: "150px", 
+                                        width: "150px",
                                         height: "150px",
                                         transform: "translate(-50%, -50%)",
                                       }
                                 }
                                 draggable={false}
-                                onLoad={onFotoImageLoad}     
+                                onLoad={onFotoImageLoad}
                               />
                             </div>
                             {showDragHint && (
                               <p className="text-xs text-muted-foreground flex items-center gap-1">
                                 <GripVertical className="w-3.5 h-3.5" />
-                                Trascina per centrare        
+                                Trascina per centrare
                               </p>
                             )}
                           </div>
@@ -914,11 +852,11 @@ useEffect(() => {
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="gap-1.5 text-destructive hover:bg-destructive hover:text-destructive-foreground" 
-                              onClick={removeFotoProfilo}    
-                              aria-label="Rimuovi foto"      
+                              className="gap-1.5 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                              onClick={removeFotoProfilo}
+                              aria-label="Rimuovi foto"
                             >
-                              <X className="w-4 h-4" />      
+                              <X className="w-4 h-4" />
                               Rimuovi
                             </Button>
                           </div>
@@ -932,7 +870,7 @@ useEffect(() => {
                             <User className="w-10 h-10 text-muted-foreground" />
                             <span className="text-xs text-muted-foreground text-center px-2">Nessuna foto</span>
                           </label>
-                          <span className="text-sm text-muted-foreground">Clicca per caricare · JPG, PNG, WebP</span>     
+                          <span className="text-sm text-muted-foreground">Clicca per caricare · JPG, PNG, WebP</span>
                         </>
                       )}
                     </div>
@@ -952,7 +890,7 @@ useEffect(() => {
                         <MapPin className="w-8 h-8 text-primary mb-2" />
                         <p className="text-sm text-muted-foreground mb-3">Usa la geolocalizzazione per trovare il tuo quartiere</p>
                         <Button variant="outline" size="sm" className="gap-2 w-full max-w-[200px] md:max-w-none md:w-auto" onClick={handleGeolocate} disabled={geoLoading}>
-                          {geoLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4" />}    
+                          {geoLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4" />}
                           {geoLoading ? "Rilevamento..." : "Rileva posizione"}
                         </Button>
                         {geoError && (
@@ -964,7 +902,7 @@ useEffect(() => {
                     </div>
                   </div>
 
-                  {/* Quartiere with autocomplete */}        
+                  {/* Quartiere with autocomplete */}
                   <div className="relative" ref={quartiereRef}>
                     <Label htmlFor="quartiere">Quartiere *</Label>
                     <Input
@@ -978,7 +916,7 @@ useEffect(() => {
                     />
                     {showSuggestions && filteredQuartieri.length > 0 && (
                       <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-48 overflow-y-auto">
-                        {filteredQuartieri.map(q => (        
+                        {filteredQuartieri.map(q => (
                           <button
                             key={q.nome}
                             type="button"
@@ -997,7 +935,7 @@ useEffect(() => {
                   </div>
 
                   <div className="w-full">
-                    <Label htmlFor="citta">Città *</Label>   
+                    <Label htmlFor="citta">Città *</Label>
                     <Input
                       id="citta"
                       placeholder="Es. Milano"
@@ -1022,37 +960,11 @@ useEffect(() => {
                       value={form.indirizzo}
                       onChange={(e) => {
                         updateForm("indirizzo", e.target.value);
-                        setShowAddressSuggestions(true);     
+                        setShowAddressSuggestions(true);
                       }}
                       onFocus={() => form.indirizzo.trim().length >= 2 && addressSuggestions.length > 0 && setShowAddressSuggestions(true)}
                       autoComplete="off"
                     />
-                    {/* {showAddressSuggestions && addressSuggestions.length > 0 && (
-                      <div className="absolute z-50 w-full mt-1 bg-popover border border-border rounded-md shadow-lg max-h-48 overflow-y-auto">
-                        {addressSuggestions.map((item, idx) => {
-                          const displayName = item.type === "photon"
-                            ? ((item.data.properties.name ?? [item.data.properties.street, item.data.properties.housenumber].filter(Boolean).join(" ")) || "")
-                            : item.data.display_name;        
-                          const sub = item.type === "photon" 
-                            ? item.data.properties.district  
-                            : item.data.address?.quarter || item.data.address?.neighbourhood || item.data.address?.suburb;
-                          return (
-                            <button
-                              key={item.type === "photon" ? `photon-${idx}-${item.data.properties.name ?? ""}` : `nominatim-${item.data.place_id}`}
-                              type="button"
-                              className="w-full text-left px-3 py-2 text-sm hover:bg-accent transition-colors border-b border-border last:border-b-0"
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                selectAddress(item);
-                              }}
-                            >
-                              <span className="text-foreground block">{displayName}</span>
-                              {sub ? <span className="text-xs text-muted-foreground">{sub}</span> : null}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )} */}
                     {step3Attempted && !form.indirizzo.trim() && (
                       <p className="text-xs text-destructive mt-1">L&apos;indirizzo è obbligatorio</p>
                     )}
@@ -1066,12 +978,12 @@ useEffect(() => {
                       )}
                     </div>
                     <div className="w-full">
-                      <Label htmlFor="cap">CAP *</Label>     
+                      <Label htmlFor="cap">CAP *</Label>
                       <Input id="cap" placeholder="201xx" maxLength={5} value={form.cap} onChange={e => updateForm("cap", e.target.value.replace(/\D/g, "").slice(0, 5))} />
                       {step3Attempted && form.cap && !/^201\d{2}$/.test(form.cap) && (
                         <p className="text-xs text-destructive mt-1">CAP non valido (formato: 201xx)</p>
                       )}
-                      {step3Attempted && !form.cap && (      
+                      {step3Attempted && !form.cap && (
                         <p className="text-xs text-destructive mt-1">Il CAP è obbligatorio</p>
                       )}
                     </div>
@@ -1082,31 +994,31 @@ useEffect(() => {
               {step === 4 && (
                 <div className="space-y-4">
                   <p className="text-sm text-muted-foreground mb-2">Seleziona il tipo di account: *</p>
-                  {step4Attempted && !form.tipoAccount && (  
+                  {step4Attempted && !form.tipoAccount && (
                     <p className="text-xs text-destructive">Seleziona un tipo di account per continuare.</p>
                   )}
                   {[
                     { value: "privato", label: "Privato", desc: "Utente privato del quartiere", icon: User },
                     { value: "professionista", label: "Professionista", desc: "Offri servizi professionali", icon: Shield },
-                    { value: "negoziante", label: "Negoziante", desc: "Hai un negozio nel quartiere", icon: MapPin },     
+                    { value: "negoziante", label: "Negoziante", desc: "Hai un negozio nel quartiere", icon: MapPin },
                   ].map(opt => (
                     <button
                       key={opt.value}
                       onClick={() => updateForm("tipoAccount", opt.value)}
-                      className={`w-full flex items-center gap-4 p-4 rounded-lg border-2 transition-all text-left ${      
-                        form.tipoAccount === opt.value       
-                          ? "border-primary bg-primary/5"    
+                      className={`w-full flex items-center gap-4 p-4 rounded-lg border-2 transition-all text-left ${
+                        form.tipoAccount === opt.value
+                          ? "border-primary bg-primary/5"
                           : "border-border hover:border-muted-foreground/30"
                       }`}
                     >
                       <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${form.tipoAccount === opt.value ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                        <opt.icon className="w-5 h-5" />     
+                        <opt.icon className="w-5 h-5" />
                       </div>
                       <div className="flex-1">
                         <div className="font-heading font-bold text-foreground">{opt.label}</div>
                         <div className="text-sm text-muted-foreground">{opt.desc}</div>
                       </div>
-                      {form.tipoAccount === opt.value && (   
+                      {form.tipoAccount === opt.value && (
                         <Check className="w-5 h-5 text-primary" />
                       )}
                     </button>
@@ -1206,21 +1118,21 @@ useEffect(() => {
           </AnimatePresence>
 
           {/* Navigation */}
-          <div className="flex justify-between mt-6">        
+          <div className="flex justify-between mt-6">
             {step > 1 ? (
               <Button variant="ghost" onClick={prev} className="gap-2">
-                <ArrowLeft className="w-4 h-4" /> Indietro   
+                <ArrowLeft className="w-4 h-4" /> Indietro
               </Button>
             ) : (
               <Link to="/">
-                <Button variant="ghost" className="gap-2">   
-                  <ArrowLeft className="w-4 h-4" /> Home     
+                <Button variant="ghost" className="gap-2">
+                  <ArrowLeft className="w-4 h-4" /> Home
                 </Button>
               </Link>
             )}
             {step < TOTAL_STEPS ? (
               <Button variant="hero" onClick={next} className="gap-2">
-                Avanti <ArrowRight className="w-4 h-4" />    
+                Avanti <ArrowRight className="w-4 h-4" />
               </Button>
             ) : (
               <Button
@@ -1230,7 +1142,7 @@ useEffect(() => {
                 onClick={handleRegister}
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : null}
-                {loading ? "Registrazione..." : "Completa Registrazione"} {!loading && <Check className="w-4 h-4" />}     
+                {loading ? "Registrazione..." : "Completa Registrazione"} {!loading && <Check className="w-4 h-4" />}
               </Button>
             )}
           </div>

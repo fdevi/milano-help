@@ -23,7 +23,7 @@ const HowItWorks = () => {
     {
       icon: Users,
       title: "Registrati gratis",
-      description: "Crea il tuo account in pochi secondi. Puoi registrarti con email, Google o Apple.",
+      description: "Crea il tuo account in pochi secondi. Puoi registrarti con email o Google.",
       color: "bg-blue-500"
     },
     {
