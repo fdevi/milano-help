@@ -1,1 +1,9 @@
-{"rewrites":[{"source":"/(.*)","destination":"/index.html"}]}
+{
+  "rewrites": [
+    {
+      "source": "/storage/:path*",
+      "destination": "https://rdfoyzhowwyjdwxwatvx.supabase.co/storage/:path*"
+    },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
