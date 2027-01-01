@@ -3,12 +3,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 import { ticketmasterPrice, type TicketmasterPriceRange } from "../../../src/lib/ticketmasterPrice.ts"
 
 const TICKETMASTER_API_KEY = Deno.env.get('TICKETMASTER_API_KEY')!
-const SEATGEEK_CLIENT_ID = Deno.env.get('SEATGEEK_CLIENT_ID')!
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')!
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
-const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY')!
+const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY')
 const ADMIN_USER_ID = '51aeacbc-1497-440c-8edb-23845ce077d3'
 const NOTIFY_EMAIL = 'info@milanohelp.it'
 const MIN_DESCRIPTION_LENGTH = 50
@@ -135,121 +134,12 @@ async function fetchAllTicketmasterEvents(): Promise<TicketmasterEvent[]> {
   return all
 }
 
-// ─── SeatGeek ───
-
-interface SeatGeekEvent {
-  id: number
-  title: string
-  description?: string
-  datetime_local?: string
-  venue?: { name?: string; location?: { lat?: number; lon?: number }; city?: string }
-  performers?: Array<{ image?: string; name?: string }>
-  stats?: { lowest_price?: number }
-  url?: string
-  type?: string
-  taxonomies?: Array<{ name?: string }>
-}
-
-const SG_ALLOWED_TYPES = ['concert', 'theater', 'arts', 'comedy', 'music_festival', 'classical', 'dance', 'opera', 'literary']
-
-function isAllowedSgType(ev: SeatGeekEvent): boolean {
-  const evType = ev.type?.toLowerCase() || ''
-  if (SG_ALLOWED_TYPES.some(t => evType.includes(t))) return true
-  if (ev.taxonomies?.some(tax => SG_ALLOWED_TYPES.some(t => (tax.name?.toLowerCase() || '').includes(t)))) return true
-  return false
-}
-
-function mapSeatGeekEvent(ev: SeatGeekEvent) {
-  if (!isAllowedSgType(ev)) return null
-  if (!ev.datetime_local) return null
-
-  const image = ev.performers?.[0]?.image || null
-  let descrizione = ev.description || ''
-  if (!descrizione || descrizione.length < 10) descrizione = 'Evento importato da SeatGeek.'
-  if (ev.url) descrizione += `\n\n🔗 ${ev.url}`
-
-  const lowestPrice = ev.stats?.lowest_price
-  const isGratuito = !lowestPrice || lowestPrice === 0
-
-  let categoria = 'Altro'
-  if (ev.type) {
-    const t = ev.type.toLowerCase()
-    if (t.includes('concert') || t.includes('music')) categoria = 'Musica'
-    else if (t.includes('theater') || t.includes('theatre')) categoria = 'Teatro'
-    else if (t.includes('comedy')) categoria = 'Commedia'
-    else if (t.includes('arts') || t.includes('classical') || t.includes('opera')) categoria = 'Arte e Cultura'
-  }
-
-  return {
-    external_id: `seatgeek_${ev.id}`,
-    fonte_esterna: 'seatgeek',
-    titolo: ev.title,
-    descrizione,
-    data: ev.datetime_local,
-    fine: null,
-    luogo: ev.venue?.name || 'Milano',
-    lat: ev.venue?.location?.lat || null,
-    lon: ev.venue?.location?.lon || null,
-    immagine: image,
-    prezzo: lowestPrice || null,
-    gratuito: isGratuito,
-    categoria,
-    stato: 'attivo',
-    organizzatore_id: ADMIN_USER_ID,
-  }
-}
-
-async function fetchSeatGeekForCity(city: string, lat?: number, lon?: number, range?: string): Promise<SeatGeekEvent[]> {
-  const now = new Date()
-  const dateGte = now.toISOString().split('T')[0]
-  const endDate = new Date(now.getTime() + 60 * 24 * 60 * 60 * 1000)
-  const dateLte = endDate.toISOString().split('T')[0]
-
-  const allEvents: SeatGeekEvent[] = []
-  let page = 1
-  const maxPages = 5
-
-  while (page <= maxPages) {
-    let url = `https://api.seatgeek.com/2/events?client_id=${SEATGEEK_CLIENT_ID}&datetime_local.gte=${dateGte}&datetime_local.lte=${dateLte}&per_page=50&page=${page}`
-    if (lat && lon && range) {
-      url += `&lat=${lat}&lon=${lon}&range=${range}`
-    } else {
-      url += `&venue.city=${encodeURIComponent(city)}`
-    }
-
-    console.log(`📡 SeatGeek page ${page} (${city})...`)
-    const res = await fetch(url)
-    if (!res.ok) { console.error(`❌ SeatGeek error: ${res.status}`, await res.text()); break }
-
-    const data = await res.json()
-    const events: SeatGeekEvent[] = data?.events || []
-    allEvents.push(...events)
-
-    if (events.length < 50) break
-    page++
-  }
-
-  return allEvents
-}
-
-async function fetchAllSeatGeekEvents(): Promise<SeatGeekEvent[]> {
-  const [milanoEvents, monzaEvents] = await Promise.all([
-    fetchSeatGeekForCity('Milano'),
-    fetchSeatGeekForCity('Monza', 45.583, 9.275, '15mi'),
-  ])
-
-  const seen = new Set<number>()
-  const all: SeatGeekEvent[] = []
-  for (const ev of [...milanoEvents, ...monzaEvents]) {
-    if (!seen.has(ev.id)) { seen.add(ev.id); all.push(ev) }
-  }
-  console.log(`✅ SeatGeek totali: ${all.length} (Milano: ${milanoEvents.length}, Monza: ${monzaEvents.length})`)
-  return all
-}
-
 // ─── AI Enhancement ───
 
 async function enhanceDescription(ev: { titolo: string; categoria: string; luogo: string; data: string; descrizione: string }): Promise<string> {
+  // Se la chiave AI non è configurata, restituisce la descrizione originale senza tentare la chiamata
+  if (!LOVABLE_API_KEY) return ev.descrizione
+
   // Strip links from description for length check
   const cleanDesc = ev.descrizione.replace(/\n\n🔗.*$/s, '').trim()
   if (cleanDesc.length >= AI_ENHANCE_THRESHOLD) return ev.descrizione
@@ -291,6 +181,11 @@ async function enhanceDescription(ev: { titolo: string; categoria: string; luogo
 }
 
 async function enhanceBatch(events: Array<any>): Promise<void> {
+  if (!LOVABLE_API_KEY) {
+    console.log('⚠️ LOVABLE_API_KEY non configurata: salto arricchimento AI')
+    return
+  }
+
   const toEnhance = events.filter(ev => {
     const clean = (ev.descrizione || '').replace(/\n\n🔗.*$/s, '').trim()
     return clean.length < AI_ENHANCE_THRESHOLD
@@ -325,9 +220,8 @@ async function enhanceBatch(events: Array<any>): Promise<void> {
 
 // ─── Email riepilogo ───
 
-async function sendSummaryEmail(tmCount: number, sgCount: number) {
-  const total = tmCount + sgCount
-  if (total === 0) { console.log('📭 Nessun nuovo evento'); return }
+async function sendSummaryEmail(tmCount: number) {
+  if (tmCount === 0) { console.log('📭 Nessun nuovo evento'); return }
 
   const html = `
     <!DOCTYPE html><html><head><meta charset="utf-8"></head>
@@ -335,9 +229,8 @@ async function sendSummaryEmail(tmCount: number, sgCount: number) {
       <h2>📅 Riepilogo importazione eventi</h2>
       <ul>
         <li><strong>Ticketmaster:</strong> ${tmCount} nuovi eventi</li>
-        <li><strong>SeatGeek:</strong> ${sgCount} nuovi eventi</li>
       </ul>
-      <p>Totale: <strong>${total}</strong> nuovi eventi (finestra 60 giorni, Milano + Monza).</p>
+      <p>Totale: <strong>${tmCount}</strong> nuovi eventi (finestra 60 giorni, Milano + Monza).</p>
       <p>Filtri attivi: solo concerti/spettacoli/cultura, con foto e descrizione ≥${MIN_DESCRIPTION_LENGTH} caratteri.</p>
       <p style="color:#666;font-size:12px;margin-top:30px;">Milano Help - Importazione automatica eventi</p>
     </body></html>`
@@ -349,7 +242,7 @@ async function sendSummaryEmail(tmCount: number, sgCount: number) {
       body: JSON.stringify({
         from: 'Milano Help <noreply@milanohelp.it>',
         to: [NOTIFY_EMAIL],
-        subject: `📅 Importazione: ${tmCount} TM + ${sgCount} SG = ${total} nuovi eventi`,
+        subject: `📅 Importazione: ${tmCount} nuovi eventi da Ticketmaster`,
         html,
       }),
     })
@@ -371,82 +264,56 @@ serve(async (req) => {
     const existingIds = new Set((existingEvents || []).map(e => e.external_id))
     console.log(`📋 ${existingIds.size} eventi esterni già presenti`)
 
-    // 2. Fetch from all sources in parallel
-    const [tmEvents, sgEvents] = await Promise.all([
-      fetchAllTicketmasterEvents(),
-      fetchAllSeatGeekEvents(),
-    ])
+    // 2. Fetch from Ticketmaster
+    const tmEvents = await fetchAllTicketmasterEvents()
 
     // 3. Map, filter quality, filter duplicates
     const newTmEvents = tmEvents
       .map(mapTicketmasterEvent)
       .filter((e): e is NonNullable<typeof e> => e !== null && hasQuality(e) && !existingIds.has(e.external_id))
 
-    const newSgEvents = sgEvents
-      .map(mapSeatGeekEvent)
-      .filter((e): e is NonNullable<typeof e> => e !== null && hasQuality(e) && !existingIds.has(e.external_id))
-
-    console.log(`🆕 TM: ${newTmEvents.length}, SG: ${newSgEvents.length} nuovi eventi di qualità`)
+    console.log(`🆕 TM: ${newTmEvents.length} nuovi eventi di qualità`)
 
     // 4. AI enhancement for short descriptions
-    const allNew = [...newTmEvents, ...newSgEvents]
-    await enhanceBatch(allNew)
+    await enhanceBatch(newTmEvents)
 
     // 5. Insert in batches
-    let tmInserted = 0, sgInserted = 0
+    let tmInserted = 0
     const batchSize = 20
 
-    for (let i = 0; i < allNew.length; i += batchSize) {
-      const batch = allNew.slice(i, i + batchSize)
+    for (let i = 0; i < newTmEvents.length; i += batchSize) {
+      const batch = newTmEvents.slice(i, i + batchSize)
       const { error } = await supabase.from('eventi').insert(batch)
       if (error) {
         console.error(`❌ Batch ${i} error:`, error)
       } else {
-        for (const ev of batch) {
-          if (ev.fonte_esterna === 'ticketmaster') tmInserted++
-          else sgInserted++
-        }
+        tmInserted += batch.length
       }
     }
 
-    console.log(`✅ Inseriti TM: ${tmInserted}, SG: ${sgInserted}`)
+    console.log(`✅ Inseriti TM: ${tmInserted}`)
 
     // 5b. Log importazione
     const tmScartati = tmEvents.length - newTmEvents.length
-    const sgScartati = sgEvents.length - newSgEvents.length
 
-    const logEntries = []
     if (tmEvents.length > 0 || tmInserted > 0) {
-      logEntries.push({
+      const { error: logError } = await supabase.from('importazioni_log').insert([{
         fonte: 'ticketmaster',
         eventi_trovati: tmEvents.length,
         eventi_inseriti: tmInserted,
         eventi_scartati: tmScartati,
-        dettaglio: { filtrati_qualita: tmEvents.length - newTmEvents.length - (tmEvents.length - tmEvents.map(mapTicketmasterEvent).filter(Boolean).length), duplicati: newTmEvents.length > 0 ? 0 : 0 },
-      })
-    }
-    if (sgEvents.length > 0 || sgInserted > 0) {
-      logEntries.push({
-        fonte: 'seatgeek',
-        eventi_trovati: sgEvents.length,
-        eventi_inseriti: sgInserted,
-        eventi_scartati: sgScartati,
         dettaglio: {},
-      })
-    }
-    if (logEntries.length > 0) {
-      const { error: logError } = await supabase.from('importazioni_log').insert(logEntries)
+      }])
       if (logError) console.error('⚠️ Log insert error:', logError)
     }
 
     // 6. Email
-    await sendSummaryEmail(tmInserted, sgInserted)
+    await sendSummaryEmail(tmInserted)
 
     return new Response(JSON.stringify({
       success: true,
       ticketmaster: { fetched: tmEvents.length, inserted: tmInserted },
-      seatgeek: { fetched: sgEvents.length, inserted: sgInserted },
-      total_inserted: tmInserted + sgInserted,
+      total_inserted: tmInserted,
     }), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   } catch (error) {
     console.error('❌ Errore generale:', error)

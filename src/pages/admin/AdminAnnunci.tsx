@@ -142,9 +142,10 @@ const AdminAnnunci = () => {
   const changeStato = async (id: string, newStato: string, motivo?: string) => {
     const update: TablesUpdate<"annunci"> = { stato: newStato };
     if (motivo) update.motivo_rifiuto = motivo;
-    const { error } = await supabase.from("annunci").update(update).eq("id", id);
-    if (error) {
-      toast({ title: "Errore", description: error.message, variant: "destructive" });
+    const { data: aggiornato, error } = await supabase
+      .from("annunci").update(update).eq("id", id).select("id, stato").maybeSingle();
+    if (error || aggiornato?.stato !== newStato) {
+      toast({ title: "Errore", description: error?.message ?? "Stato non aggiornato: nessun annuncio modificato. Controlla i permessi di moderazione.", variant: "destructive" });
       return;
     }
 

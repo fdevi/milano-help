@@ -91,11 +91,14 @@ const AdminModAnnunci = () => {
 
   const approva = async (id: string) => {
     const annuncio = annunci.find(a => a.id === id);
-    const { error } = await supabase
+    const { data: aggiornato, error } = await supabase
       .from("annunci")
       .update({ stato: "attivo", moderato_da: user?.id, moderato_il: new Date().toISOString() })
-      .eq("id", id);
+      .eq("id", id)
+      .select("id, stato")
+      .maybeSingle();
     if (error) { toast.error(`Errore: ${error.message}`); return; }
+    if (aggiornato?.stato !== "attivo") { toast.error("Stato non aggiornato: nessun annuncio modificato. Controlla i permessi di moderazione."); return; }
     await supabase.from("activity_logs").insert({ user_id: user?.id, azione: "annuncio_approvato", dettagli: `Annuncio ${id} approvato` });
     // Notify author
     if (annuncio) {
@@ -137,11 +140,14 @@ const AdminModAnnunci = () => {
   const rifiuta = async () => {
     if (!rifiutoModal || !motivoRifiuto.trim()) return;
     const annuncio = annunci.find(a => a.id === rifiutoModal);
-    const { error } = await supabase
+    const { data: aggiornato, error } = await supabase
       .from("annunci")
       .update({ stato: "rifiutato", motivo_rifiuto: motivoRifiuto, moderato_da: user?.id, moderato_il: new Date().toISOString() })
-      .eq("id", rifiutoModal);
+      .eq("id", rifiutoModal)
+      .select("id, stato")
+      .maybeSingle();
     if (error) { toast.error(`Errore: ${error.message}`); return; }
+    if (aggiornato?.stato !== "rifiutato") { toast.error("Stato non aggiornato: nessun annuncio modificato. Controlla i permessi di moderazione."); return; }
     await supabase.from("activity_logs").insert({ user_id: user?.id, azione: "annuncio_rifiutato", dettagli: `Annuncio ${rifiutoModal} rifiutato: ${motivoRifiuto}` });
     // Notify author
     if (annuncio) {

@@ -93,9 +93,10 @@ Deno.serve(async (req) => {
       .map((n) => `<li style="margin:6px 0;">${n.tipo === "annuncio" ? "📢 Annuncio" : "📅 Evento"}: <strong>${esc(n.titolo)}</strong></li>`)
       .join("");
 
+    // FIX: immagine da www.milanohelp.it (non più lovable.app)
     const emailHtml = `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-        <img src="https://milanohelp.lovable.app/logo/logo-email-header.png?v=2" alt="Milano Help" style="width: 100%; max-width: 300px; margin-bottom: 20px;">
+        <img src="https://www.milanohelp.it/logo/logo-email-header.png?v=2" alt="Milano Help" style="width: 100%; max-width: 300px; margin-bottom: 20px;">
         <h1 style="color: #5e17eb;">📋 Nuovi elementi in attesa di approvazione</h1>
         <div style="background: #f8f9fa; border-radius: 8px; padding: 20px; margin: 20px 0;">
           <ul style="padding-left:18px;">${lista}</ul>
@@ -121,7 +122,25 @@ Deno.serve(async (req) => {
       }),
     });
 
-    const emailResult = await emailRes.json();
+    const emailResult = await emailRes.json().catch(() => ({ error: "invalid_json_response" }));
+
+    // FIX: se Resend ha rifiutato, rilascia il claim così il prossimo giro ritenta
+    if (!emailRes.ok) {
+      console.error("Email failed:", emailRes.status, JSON.stringify(emailResult));
+      // Rilascia il claim per gli elementi di questo giro
+      for (const n of daNotificare) {
+        await supabase
+          .from("notifiche_approvazione_inviate")
+          .delete()
+          .eq("elemento_id", n.id)
+          .eq("tipo", n.tipo);
+      }
+      return new Response(
+        JSON.stringify({ error: "email_failed", resend_status: emailRes.status, resend: emailResult }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     console.log("Email sent:", JSON.stringify(emailResult));
 
     await supabase

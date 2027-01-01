@@ -77,14 +77,24 @@ const AdminAnnunciSpeciali = () => {
   });
 
   const handleApprova = async (id: string) => {
-    await supabase.from("annunci").update({ stato: "attivo", moderato_da: user?.id, moderato_il: new Date().toISOString() } as any).eq("id", id);
+    const { data: aggiornato, error } = await supabase.from("annunci").update({ stato: "attivo", moderato_da: user?.id, moderato_il: new Date().toISOString() } as any).eq("id", id)
+      .select("id, stato").maybeSingle();
+    if (error || aggiornato?.stato !== "attivo") {
+      toast({ title: "Errore", description: error?.message ?? "Stato non aggiornato: nessun annuncio modificato. Controlla i permessi di moderazione.", variant: "destructive" });
+      return;
+    }
     queryClient.invalidateQueries({ queryKey: ["admin_annunci_speciali"] });
     toast({ title: "Annuncio approvato" });
   };
 
   const handleRifiuta = async () => {
     if (!rifiutaId) return;
-    await supabase.from("annunci").update({ stato: "rifiutato", moderato_da: user?.id, moderato_il: new Date().toISOString(), motivo_rifiuto: motivoRifiuto || null } as any).eq("id", rifiutaId);
+    const { data: aggiornato, error } = await supabase.from("annunci").update({ stato: "rifiutato", moderato_da: user?.id, moderato_il: new Date().toISOString(), motivo_rifiuto: motivoRifiuto || null } as any).eq("id", rifiutaId)
+      .select("id, stato").maybeSingle();
+    if (error || aggiornato?.stato !== "rifiutato") {
+      toast({ title: "Errore", description: error?.message ?? "Stato non aggiornato: nessun annuncio modificato. Controlla i permessi di moderazione.", variant: "destructive" });
+      return;
+    }
     queryClient.invalidateQueries({ queryKey: ["admin_annunci_speciali"] });
     setRifiutaId(null);
     setMotivoRifiuto("");
