@@ -428,13 +428,37 @@ const Register = () => {
 
     setLoading(true);
 
-    // 1. Sign up with Supabase Auth
     const trimmedEmail = form.email.trim().toLowerCase();
+
+    // 1. Sign up with Supabase Auth — passiamo TUTTI i dati del form in options.data
+    //    così il trigger handle_new_user crea il profilo già completo.
     const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
       email: trimmedEmail,
       password: form.password,
       options: {
         emailRedirectTo: window.location.origin,
+        data: {
+          username: form.username,
+          nome: form.nome,
+          cognome: form.cognome,
+          telefono: form.telefono,
+          tipoAccount: form.tipoAccount || "privato",
+          profiloPubblico: form.profiloPubblico,
+          notificheEmail: form.notificheEmail,
+          notifichePush: form.notifichePush,
+          newsletter: form.newsletter,
+          mostraEmail: form.mostraEmail,
+          mostraTelefono: form.mostraTelefono,
+          dataNascita: form.dataNascita || null,
+          sesso: form.sesso || null,
+          quartiere: form.quartiere,
+          citta: form.citta,
+          indirizzo: form.indirizzo,
+          civico: form.civico,
+          cap: form.cap,
+          partitaIva: (form.tipoAccount === 'professionista' || form.tipoAccount === 'negoziante') ? form.partitaIva : null,
+          nomeAttivita: (form.tipoAccount === 'professionista' || form.tipoAccount === 'negoziante') ? form.nomeAttivita : null,
+        },
       },
     });
 
@@ -447,80 +471,31 @@ const Register = () => {
       return;
     }
 
-    // 2. Update profile with all form data
-    if (signUpData.user) {
-      const { error: profileError } = await supabase.from("profiles").update({
-        username: form.username,
-        nome: form.nome,
-        cognome: form.cognome,
-        data_nascita: form.dataNascita || null,
-        sesso: form.sesso || null,
-        telefono: form.telefono,
-        quartiere: form.quartiere,
-        citta: form.citta,
-        indirizzo: form.indirizzo,
-        civico: form.civico,
-        cap: form.cap,
-        tipo_account: form.tipoAccount || "privato",
-        partita_iva: (form.tipoAccount === 'professionista' || form.tipoAccount === 'negoziante') ? form.partitaIva : null,
-        nome_attivita: (form.tipoAccount === 'professionista' || form.tipoAccount === 'negoziante') ? form.nomeAttivita : null,
-        profilo_pubblico: form.profiloPubblico,
-        mostra_email: form.mostraEmail,
-        mostra_telefono: form.mostraTelefono,
-        notifiche_email: form.notificheEmail,
-        notifiche_push: form.notifichePush,
-        newsletter: form.newsletter,
-      }).eq("user_id", signUpData.user.id);
+    // 2. Upload foto profilo via edge function (non richiede sessione: passa user_id nel body)
+    if (signUpData.user && form.fotoProfilo) {
+      try {
+        const formDataUpload = new FormData();
+        formDataUpload.append("file", form.fotoProfilo);
+        formDataUpload.append("user_id", signUpData.user.id);
 
-      if (profileError) {
-        console.error("Profile update error:", profileError);
-      }
+        const { data: uploadResult, error: uploadError } = await supabase.functions.invoke(
+          "upload-avatar",
+          { body: formDataUpload }
+        );
 
-      // 3. Upload foto profilo via edge function (no session needed)
-      if (form.fotoProfilo) {
-        try {
-          const formDataUpload = new FormData();
-          formDataUpload.append("file", form.fotoProfilo);
-          formDataUpload.append("user_id", signUpData.user.id);
-
-          const { data: uploadResult, error: uploadError } = await supabase.functions.invoke(
-            "upload-avatar",
-            { body: formDataUpload }
-          );
-
-          if (uploadError) {
-            console.error("🖼️ Register: Avatar upload error:", uploadError);
-          } else {
-            console.log("🖼️ Register: Avatar caricato con successo:", uploadResult?.url);
-          }
-        } catch (err) {
-          console.error("Avatar upload exception:", err);
+        if (uploadError) {
+          console.error("🖼️ Register: Avatar upload error:", uploadError);
+        } else {
+          console.log("🖼️ Register: Avatar caricato con successo:", uploadResult?.url);
         }
+      } catch (err) {
+        console.error("Avatar upload exception:", err);
       }
     }
 
-    // 4. Invia email di conferma
-    try {
-      const confirmationLink = `${window.location.origin}/auth/confirm?email=${form.email}`;
-
-      console.log("📤 Tentativo invio email a:", form.email);
-
-      const { data: fnData, error: fnError } = await supabase.functions.invoke('send-auth-email', {
-        body: {
-          to: trimmedEmail,
-          type: 'confirmation',
-          data: { confirmationLink }
-        },
-      });
-
-      if (fnError) {
-        console.error("❌ Errore Edge Function:", fnError);
-      } else {
-        console.log("✅ Email di conferma inviata a", trimmedEmail, fnData);
-      }
-    } catch (emailError) {
-      console.error("❌ Errore invio email:", emailError);
-    }
+    // NB: l'update del profilo e l'invio dell'email di conferma sono stati RIMOSSI:
+    // - il profilo viene creato completo dal trigger handle_new_user (grazie a options.data)
+    // - l'email di conferma viene inviata automaticamente da Supabase Auth (Confirm email = ON)
 
     setLoading(false);
     setRegistrationComplete(true);
